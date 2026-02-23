@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StatXplore Dashboard — UK Benefits Data</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --navy: #1d3557;
+  --navy-light: #264478;
+  --blue: #457b9d;
+  --blue-light: #a8dadc;
+  --cream: #f1faee;
+  --red: #e63946;
+  --white: #ffffff;
+  --gray-50: #f8f9fa;
+  --gray-100: #e9ecef;
+  --gray-200: #dee2e6;
+  --gray-400: #ced4da;
+  --gray-600: #6c757d;
+  --gray-800: #343a40;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+  --shadow-lg: 0 4px 6px rgba(0,0,0,0.07), 0 10px 30px rgba(0,0,0,0.08);
+  --radius: 10px;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--gray-50);
+  color: var(--gray-800);
+  line-height: 1.5;
+}
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+  color: var(--white);
+  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.header h1 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.header h1 span { color: var(--blue-light); font-weight: 400; }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.api-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.api-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.api-dot.connected { background: #2ecc71; }
+.btn-settings {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: var(--white);
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.2s;
+}
+.btn-settings:hover { background: rgba(255,255,255,0.2); }
+
+/* Settings Panel */
+.settings-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 200;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 80px;
+}
+.settings-overlay.open { display: flex; }
+.settings-panel {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  width: 520px;
+  max-width: 90vw;
+  overflow: hidden;
+}
+.settings-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--gray-100);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.settings-header h2 { font-size: 17px; }
+.settings-close {
+  background: none;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  color: var(--gray-600);
+  padding: 4px;
+}
+.settings-body { padding: 24px; }
+.settings-body label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--gray-600);
+}
+.settings-body input[type="text"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: 'SF Mono', Monaco, monospace;
+  transition: border-color 0.2s;
+}
+.settings-body input[type="text"]:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(69,123,157,0.15);
+}
+.settings-body .hint {
+  font-size: 12px;
+  color: var(--gray-600);
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.settings-actions {
+  padding: 16px 24px;
+  border-top: 1px solid var(--gray-100);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.btn-primary {
+  background: var(--navy);
+  color: var(--white);
+  border: none;
+  padding: 9px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-primary:hover { background: var(--navy-light); }
+.btn-secondary {
+  background: var(--gray-100);
+  color: var(--gray-800);
+  border: none;
+  padding: 9px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-secondary:hover { background: var(--gray-200); }
+
+/* Notification banner */
+.banner {
+  background: #fff3cd;
+  border-bottom: 1px solid #ffc107;
+  padding: 10px 24px;
+  font-size: 13px;
+  text-align: center;
+  color: #856404;
+}
+.banner a { color: #664d03; font-weight: 600; }
+.banner.error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+.banner.success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+
+/* Main content */
+.main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Summary cards */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.summary-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.summary-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+.summary-card.uc::before { background: var(--navy); }
+.summary-card.pip::before { background: var(--blue); }
+.summary-card.hb::before { background: #2ecc71; }
+.summary-card.esa::before { background: #e67e22; }
+.summary-card.jsa::before { background: var(--red); }
+.summary-card.sp::before { background: #9b59b6; }
+.summary-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--gray-600);
+  margin-bottom: 6px;
+}
+.summary-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gray-800);
+  letter-spacing: -0.5px;
+}
+.summary-change {
+  font-size: 12px;
+  margin-top: 4px;
+  color: var(--gray-600);
+}
+.summary-change .up { color: #e63946; }
+.summary-change .down { color: #2ecc71; }
+
+/* Chart sections */
+.chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+.chart-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.chart-card.full-width { grid-column: 1 / -1; }
+.chart-header {
+  padding: 18px 22px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.chart-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gray-800);
+}
+.chart-subtitle {
+  font-size: 12px;
+  color: var(--gray-600);
+  margin-top: 2px;
+}
+.chart-badge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--gray-100);
+  color: var(--gray-600);
+  font-weight: 500;
+}
+.chart-body {
+  padding: 16px 22px 20px;
+  position: relative;
+}
+.chart-body canvas {
+  max-height: 320px;
+}
+
+/* Data table */
+.table-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.table-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--gray-100);
+}
+.table-header h3 { font-size: 15px; font-weight: 600; }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.data-table th {
+  text-align: left;
+  padding: 10px 16px;
+  background: var(--gray-50);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--gray-600);
+  border-bottom: 1px solid var(--gray-200);
+}
+.data-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--gray-100);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--gray-50); }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table .change-up { color: #e63946; }
+.data-table .change-down { color: #2ecc71; }
+
+/* Footer */
+.footer {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--gray-600);
+  border-top: 1px solid var(--gray-200);
+}
+.footer a { color: var(--gray-600); }
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: var(--white);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Dataset selector tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 4px;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+.tab {
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  color: var(--gray-600);
+  cursor: pointer;
+  border-radius: 7px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--gray-800); background: var(--gray-50); }
+.tab.active {
+  background: var(--navy);
+  color: var(--white);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .header-inner { flex-direction: column; align-items: flex-start; }
+  .chart-grid { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .main { padding: 16px; }
+  .tabs { flex-wrap: wrap; }
+  .data-table { font-size: 12px; }
+  .data-table th, .data-table td { padding: 8px 10px; }
+}
+@media (max-width: 480px) {
+  .summary-grid { grid-template-columns: 1fr; }
+  .summary-value { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <h1>StatXplore <span>UK Benefits Dashboard</span></h1>
+    <div class="header-right">
+      <div class="api-status">
+        <div class="api-dot" id="apiDot"></div>
+        <span id="apiStatusText">No API key</span>
+      </div>
+      <button class="btn-settings" onclick="toggleSettings()">API Settings</button>
+    </div>
+  </div>
+</header>
+
+<!-- Banner -->
+<div class="banner" id="banner">
+  Using sample data. Enter a valid <a href="https://stat-xplore.dwp.gov.uk/webapi/jsf/user/register.xhtml" target="_blank">StatXplore API key</a> in settings to load live DWP data.
+</div>
+
+<!-- Settings overlay -->
+<div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)toggleSettings()">
+  <div class="settings-panel">
+    <div class="settings-header">
+      <h2>API Configuration</h2>
+      <button class="settings-close" onclick="toggleSettings()">&times;</button>
+    </div>
+    <div class="settings-body">
+      <label for="apiKeyInput">StatXplore API Key</label>
+      <input type="text" id="apiKeyInput" placeholder="Paste your API key here...">
+      <p class="hint">
+        Get your free API key from your
+        <a href="https://stat-xplore.dwp.gov.uk/webapi/jsf/login.xhtml" target="_blank">StatXplore account page</a>.
+        Register at <a href="https://stat-xplore.dwp.gov.uk/webapi/jsf/user/register.xhtml" target="_blank">stat-xplore.dwp.gov.uk</a> if you don't have an account.
+        Your key is stored locally in your browser only.
+      </p>
+    </div>
+    <div class="settings-actions">
+      <button class="btn-secondary" onclick="toggleSettings()">Cancel</button>
+      <button class="btn-primary" onclick="saveApiKey()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- Dataset tabs -->
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+    <button class="tab" data-tab="uc" onclick="switchTab('uc')">Universal Credit</button>
+    <button class="tab" data-tab="pip" onclick="switchTab('pip')">PIP</button>
+    <button class="tab" data-tab="hb" onclick="switchTab('hb')">Housing Benefit</button>
+    <button class="tab" data-tab="other" onclick="switchTab('other')">Other Benefits</button>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div class="tab-content" id="tab-overview">
+
+    <!-- Summary cards -->
+    <div class="summary-grid">
+      <div class="summary-card uc">
+        <div class="summary-label">Universal Credit</div>
+        <div class="summary-value" id="uc-total">6,478,000</div>
+        <div class="summary-change"><span class="up">+2.1%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card pip">
+        <div class="summary-label">PIP Recipients</div>
+        <div class="summary-value" id="pip-total">3,612,000</div>
+        <div class="summary-change"><span class="up">+3.8%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card hb">
+        <div class="summary-label">Housing Benefit</div>
+        <div class="summary-value" id="hb-total">2,890,000</div>
+        <div class="summary-change"><span class="down">-4.2%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card esa">
+        <div class="summary-label">ESA Claimants</div>
+        <div class="summary-value" id="esa-total">1,680,000</div>
+        <div class="summary-change"><span class="down">-5.1%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card jsa">
+        <div class="summary-label">JSA Claimants</div>
+        <div class="summary-value" id="jsa-total">84,000</div>
+        <div class="summary-change"><span class="down">-8.3%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card sp">
+        <div class="summary-label">State Pension</div>
+        <div class="summary-value" id="sp-total">12,740,000</div>
+        <div class="summary-change"><span class="up">+0.9%</span> vs previous quarter</div>
+      </div>
+    </div>
+
+    <!-- Charts row 1 -->
+    <div class="chart-grid">
+      <div class="chart-card full-width">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Benefits Caseload Trend</div>
+            <div class="chart-subtitle">Monthly caseload (millions), Jan 2023 – Dec 2025</div>
+          </div>
+          <span class="chart-badge">Monthly</span>
+        </div>
+        <div class="chart-body">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row 2 -->
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Universal Credit by Region</div>
+            <div class="chart-subtitle">Claimants by English region + nations</div>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="regionChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Benefit Type Breakdown</div>
+            <div class="chart-subtitle">Current caseload distribution</div>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="breakdownChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Regional table -->
+    <div class="table-card">
+      <div class="table-header">
+        <h3>Universal Credit — Regional Breakdown</h3>
+      </div>
+      <table class="data-table" id="regionTable">
+        <thead>
+          <tr>
+            <th>Region</th>
+            <th class="num">UC Claimants</th>
+            <th class="num">% of Total</th>
+            <th class="num">Quarterly Change</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- UC TAB -->
+  <div class="tab-content" id="tab-uc" style="display:none">
+    <div class="summary-grid">
+      <div class="summary-card uc">
+        <div class="summary-label">Total UC Claimants</div>
+        <div class="summary-value">6,478,000</div>
+        <div class="summary-change"><span class="up">+2.1%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card uc">
+        <div class="summary-label">UC Households</div>
+        <div class="summary-value">4,920,000</div>
+        <div class="summary-change"><span class="up">+1.8%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card uc">
+        <div class="summary-label">New Claims (Month)</div>
+        <div class="summary-value">312,000</div>
+        <div class="summary-change"><span class="down">-1.4%</span> vs previous month</div>
+      </div>
+      <div class="summary-card uc">
+        <div class="summary-label">Employment Conditionality</div>
+        <div class="summary-value">38%</div>
+        <div class="summary-change">Searching for work</div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card full-width">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Universal Credit Caseload Growth</div>
+            <div class="chart-subtitle">Monthly claimant count, Jan 2020 – Dec 2025</div>
+          </div>
+          <span class="chart-badge">str:database:UC_Monthly</span>
+        </div>
+        <div class="chart-body">
+          <canvas id="ucTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">UC by Conditionality Regime</div>
+            <div class="chart-subtitle">Current breakdown</div>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="ucCondChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">UC by Family Type</div>
+            <div class="chart-subtitle">Household composition</div>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="ucFamilyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIP TAB -->
+  <div class="tab-content" id="tab-pip" style="display:none">
+    <div class="summary-grid">
+      <div class="summary-card pip">
+        <div class="summary-label">PIP In Payment</div>
+        <div class="summary-value">3,612,000</div>
+        <div class="summary-change"><span class="up">+3.8%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card pip">
+        <div class="summary-label">Daily Living Only</div>
+        <div class="summary-value">692,000</div>
+        <div class="summary-change">19.2% of total</div>
+      </div>
+      <div class="summary-card pip">
+        <div class="summary-label">Mobility Only</div>
+        <div class="summary-value">198,000</div>
+        <div class="summary-change">5.5% of total</div>
+      </div>
+      <div class="summary-card pip">
+        <div class="summary-label">Both Components</div>
+        <div class="summary-value">2,722,000</div>
+        <div class="summary-change">75.3% of total</div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card full-width">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">PIP Caseload Growth</div>
+            <div class="chart-subtitle">Quarterly caseload, Q1 2020 – Q4 2025</div>
+          </div>
+          <span class="chart-badge">str:database:PIP_Monthly</span>
+        </div>
+        <div class="chart-body">
+          <canvas id="pipTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">PIP by Age Group</div>
+            <div class="chart-subtitle">Claimant age distribution</div>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="pipAgeChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">PIP by Gender</div>
+            <div class="chart-subtitle">Male vs Female split</div>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="pipGenderChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HB TAB -->
+  <div class="tab-content" id="tab-hb" style="display:none">
+    <div class="summary-grid">
+      <div class="summary-card hb">
+        <div class="summary-label">HB Claimants</div>
+        <div class="summary-value">2,890,000</div>
+        <div class="summary-change"><span class="down">-4.2%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card hb">
+        <div class="summary-label">Social Sector</div>
+        <div class="summary-value">1,780,000</div>
+        <div class="summary-change">61.6% of total</div>
+      </div>
+      <div class="summary-card hb">
+        <div class="summary-label">Private Rented</div>
+        <div class="summary-value">1,110,000</div>
+        <div class="summary-change">38.4% of total</div>
+      </div>
+      <div class="summary-card hb">
+        <div class="summary-label">Avg Weekly Award</div>
+        <div class="summary-value">£104</div>
+        <div class="summary-change"><span class="up">+£3</span> vs previous quarter</div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card full-width">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Housing Benefit Caseload Decline</div>
+            <div class="chart-subtitle">Monthly caseload as UC migration continues, Jan 2020 – Dec 2025</div>
+          </div>
+          <span class="chart-badge">str:database:hb_new</span>
+        </div>
+        <div class="chart-body">
+          <canvas id="hbTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTHER BENEFITS TAB -->
+  <div class="tab-content" id="tab-other" style="display:none">
+    <div class="summary-grid">
+      <div class="summary-card esa">
+        <div class="summary-label">ESA Claimants</div>
+        <div class="summary-value">1,680,000</div>
+        <div class="summary-change"><span class="down">-5.1%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card jsa">
+        <div class="summary-label">JSA Claimants</div>
+        <div class="summary-value">84,000</div>
+        <div class="summary-change"><span class="down">-8.3%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card sp">
+        <div class="summary-label">State Pension</div>
+        <div class="summary-value">12,740,000</div>
+        <div class="summary-change"><span class="up">+0.9%</span> vs previous quarter</div>
+      </div>
+      <div class="summary-card pip">
+        <div class="summary-label">Carer's Allowance</div>
+        <div class="summary-value">1,420,000</div>
+        <div class="summary-change"><span class="up">+2.4%</span> vs previous quarter</div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card full-width">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Legacy Benefits Decline</div>
+            <div class="chart-subtitle">ESA and JSA caseload as UC replaces legacy system</div>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="legacyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <p>
+    Data source: <a href="https://stat-xplore.dwp.gov.uk/" target="_blank">DWP Stat-Xplore</a> |
+    <a href="https://stat-xplore.dwp.gov.uk/webapi/online-help/Open-Data-API.html" target="_blank">API Documentation</a> |
+    Contains public sector information licensed under the
+    <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank">Open Government Licence v3.0</a>
+  </p>
+</footer>
+
+<script>
+// ─── StatXplore API Client ─────────────────────────────────────────
+const API_BASE = 'https://stat-xplore.dwp.gov.uk/webapi/rest/v1';
+let apiKey = localStorage.getItem('statxplore_api_key') || '';
+let isLive = false;
+
+function toggleSettings() {
+  const el = document.getElementById('settingsOverlay');
+  el.classList.toggle('open');
+  if (el.classList.contains('open')) {
+    document.getElementById('apiKeyInput').value = apiKey;
+  }
+}
+
+function saveApiKey() {
+  apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (apiKey) {
+    localStorage.setItem('statxplore_api_key', apiKey);
+    testConnection();
+  } else {
+    localStorage.removeItem('statxplore_api_key');
+    setApiStatus(false, 'No API key');
+    showBanner('Enter a StatXplore API key to load live data.', 'warn');
+  }
+  toggleSettings();
+}
+
+function setApiStatus(connected, text) {
+  isLive = connected;
+  document.getElementById('apiDot').className = 'api-dot' + (connected ? ' connected' : '');
+  document.getElementById('apiStatusText').textContent = text;
+}
+
+function showBanner(msg, type) {
+  const b = document.getElementById('banner');
+  b.className = 'banner' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+  b.innerHTML = msg;
+}
+
+async function apiRequest(endpoint, body) {
+  const opts = {
+    headers: {
+      'APIKey': apiKey,
+      'Accept': 'application/json'
+    }
+  };
+  if (body) {
+    opts.method = 'POST';
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(API_BASE + endpoint, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: res.statusText }));
+    throw new Error(err.message || 'API Error ' + res.status);
+  }
+  return res.json();
+}
+
+async function testConnection() {
+  try {
+    setApiStatus(false, 'Connecting...');
+    await apiRequest('/schema');
+    setApiStatus(true, 'Connected');
+    showBanner('Connected to StatXplore API. Loading live data...', 'success');
+    loadLiveData();
+  } catch (e) {
+    setApiStatus(false, 'Auth failed');
+    showBanner('API connection failed: ' + e.message + '. Using sample data.', 'error');
+  }
+}
+
+// ─── Live Data Loading ─────────────────────────────────────────────
+async function loadLiveData() {
+  try {
+    // Fetch UC monthly caseload
+    const ucData = await apiRequest('/table', {
+      database: 'str:database:UC_Monthly',
+      measures: ['str:count:UC_Monthly:V_F_UC_MONTHLY'],
+      dimensions: [
+        ['str:field:UC_Monthly:F_UC_DATE:DATE_NAME']
+      ]
+    });
+    if (ucData && ucData.cubes) {
+      updateChartsWithLive(ucData, 'uc');
+    }
+
+    // Fetch PIP data
+    const pipData = await apiRequest('/table', {
+      database: 'str:database:PIP_Monthly',
+      measures: ['str:count:PIP_Monthly:V_F_PIP_MONTHLY'],
+      dimensions: [
+        ['str:field:PIP_Monthly:F_PIP_QTR:DATE_NAME']
+      ]
+    });
+    if (pipData && pipData.cubes) {
+      updateChartsWithLive(pipData, 'pip');
+    }
+
+    showBanner('Live data loaded from StatXplore.', 'success');
+  } catch (e) {
+    showBanner('Error loading live data: ' + e.message + '. Showing sample data.', 'error');
+  }
+}
+
+function updateChartsWithLive(data, type) {
+  // Parse the API response and update charts
+  // The response structure: data.fields contains labels, data.cubes contains values
+  try {
+    const fieldKeys = Object.keys(data.fields || {});
+    if (!fieldKeys.length) return;
+    const labels = data.fields[fieldKeys[0]].map(f => f.label);
+    const measureKeys = Object.keys(data.cubes || {});
+    if (!measureKeys.length) return;
+    const values = data.cubes[measureKeys[0]].values.flat();
+
+    if (type === 'uc' && charts.trendChart) {
+      charts.trendChart.data.labels = labels;
+      charts.trendChart.data.datasets[0].data = values;
+      charts.trendChart.update();
+      // Update summary card
+      const latest = values[values.length - 1];
+      if (latest) {
+        document.getElementById('uc-total').textContent = formatNumber(latest);
+      }
+    }
+    if (type === 'pip' && charts.trendChart) {
+      // Update PIP dataset on trend chart if visible
+      const latest = values[values.length - 1];
+      if (latest) {
+        document.getElementById('pip-total').textContent = formatNumber(latest);
+      }
+    }
+  } catch (e) {
+    console.warn('Error parsing live data:', e);
+  }
+}
+
+function formatNumber(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 1e3) return n.toLocaleString('en-GB');
+  return String(n);
+}
+
+// ─── Tab Switching ──────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+  const target = document.getElementById('tab-' + tab);
+  if (target) target.style.display = 'block';
+  // Resize charts on tab switch
+  setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 50);
+}
+
+// ─── Sample Data ────────────────────────────────────────────────────
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function makeMonthLabels(startYear, startMonth, count) {
+  const labels = [];
+  let y = startYear, m = startMonth;
+  for (let i = 0; i < count; i++) {
+    labels.push(months[m] + ' ' + y);
+    m++;
+    if (m === 12) { m = 0; y++; }
+  }
+  return labels;
+}
+
+// Realistic UC growth curve (millions)
+function ucGrowth(n) {
+  const base = 5.6;
+  const data = [];
+  for (let i = 0; i < n; i++) {
+    data.push(+(base + (i * 0.025) + Math.sin(i * 0.3) * 0.05 + Math.random() * 0.03).toFixed(2));
+  }
+  return data;
+}
+
+// PIP growth
+function pipGrowth(n) {
+  const base = 2.9;
+  const data = [];
+  for (let i = 0; i < n; i++) {
+    data.push(+(base + (i * 0.02) + Math.random() * 0.02).toFixed(2));
+  }
+  return data;
+}
+
+// HB decline
+function hbDecline(n) {
+  const base = 3.8;
+  const data = [];
+  for (let i = 0; i < n; i++) {
+    data.push(+(base - (i * 0.025) + Math.random() * 0.02).toFixed(2));
+  }
+  return data;
+}
+
+const sampleLabels36 = makeMonthLabels(2023, 0, 36);
+const sampleUC = ucGrowth(36);
+const samplePIP = pipGrowth(36);
+const sampleHB = hbDecline(36);
+
+// Regions data
+const regions = [
+  { name: 'North West', uc: 892000, pct: 13.8, change: '+2.4%' },
+  { name: 'London', uc: 856000, pct: 13.2, change: '+1.9%' },
+  { name: 'West Midlands', uc: 698000, pct: 10.8, change: '+2.7%' },
+  { name: 'Yorkshire & Humber', uc: 654000, pct: 10.1, change: '+2.2%' },
+  { name: 'North East', uc: 412000, pct: 6.4, change: '+1.8%' },
+  { name: 'East Midlands', uc: 498000, pct: 7.7, change: '+2.5%' },
+  { name: 'South East', uc: 612000, pct: 9.5, change: '+1.6%' },
+  { name: 'South West', uc: 436000, pct: 6.7, change: '+2.0%' },
+  { name: 'East of England', uc: 478000, pct: 7.4, change: '+1.7%' },
+  { name: 'Scotland', uc: 524000, pct: 8.1, change: '+2.3%' },
+  { name: 'Wales', uc: 348000, pct: 5.4, change: '+2.6%' },
+  { name: 'Abroad/Unknown', uc: 70000, pct: 1.1, change: '-0.3%' },
+];
+
+// ─── Charts ─────────────────────────────────────────────────────────
+const charts = {};
+
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      labels: { font: { size: 12, family: '-apple-system, sans-serif' }, padding: 16, usePointStyle: true, pointStyleWidth: 8 }
+    },
+    tooltip: {
+      backgroundColor: 'rgba(29,53,87,0.92)',
+      titleFont: { size: 13 },
+      bodyFont: { size: 12 },
+      padding: 10,
+      cornerRadius: 6,
+      displayColors: true
+    }
+  }
+};
+
+function initCharts() {
+  Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+  // ── Overview: Trend chart ──
+  charts.trendChart = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: sampleLabels36,
+      datasets: [
+        {
+          label: 'Universal Credit',
+          data: sampleUC,
+          borderColor: '#1d3557',
+          backgroundColor: 'rgba(29,53,87,0.08)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          borderWidth: 2.5
+        },
+        {
+          label: 'PIP',
+          data: samplePIP,
+          borderColor: '#457b9d',
+          backgroundColor: 'rgba(69,123,157,0.06)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          borderWidth: 2.5
+        },
+        {
+          label: 'Housing Benefit',
+          data: sampleHB,
+          borderColor: '#2ecc71',
+          backgroundColor: 'rgba(46,204,113,0.06)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          borderWidth: 2.5
+        }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      scales: {
+        y: {
+          beginAtZero: false,
+          ticks: {
+            callback: v => v.toFixed(1) + 'M',
+            font: { size: 11 }
+          },
+          grid: { color: 'rgba(0,0,0,0.04)' }
+        },
+        x: {
+          ticks: { maxTicksLimit: 12, font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+  // ── Overview: Region bar chart ──
+  charts.regionChart = new Chart(document.getElementById('regionChart'), {
+    type: 'bar',
+    data: {
+      labels: regions.slice(0, 11).map(r => r.name),
+      datasets: [{
+        label: 'UC Claimants',
+        data: regions.slice(0, 11).map(r => r.uc),
+        backgroundColor: 'rgba(29,53,87,0.75)',
+        borderRadius: 4,
+        barPercentage: 0.7
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      indexAxis: 'y',
+      plugins: {
+        ...chartDefaults.plugins,
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: {
+            callback: v => (v / 1000).toFixed(0) + 'k',
+            font: { size: 11 }
+          },
+          grid: { color: 'rgba(0,0,0,0.04)' }
+        },
+        y: {
+          ticks: { font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+  // ── Overview: Breakdown doughnut ──
+  charts.breakdownChart = new Chart(document.getElementById('breakdownChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Universal Credit', 'PIP', 'Housing Benefit', 'ESA', 'Carer\'s Allowance', 'JSA'],
+      datasets: [{
+        data: [6478, 3612, 2890, 1680, 1420, 84],
+        backgroundColor: [
+          '#1d3557', '#457b9d', '#2ecc71', '#e67e22', '#9b59b6', '#e63946'
+        ],
+        borderWidth: 0,
+        spacing: 2
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      cutout: '60%',
+      plugins: {
+        ...chartDefaults.plugins,
+        tooltip: {
+          ...chartDefaults.plugins.tooltip,
+          callbacks: {
+            label: ctx => ctx.label + ': ' + ctx.parsed.toLocaleString() + 'k'
+          }
+        }
+      }
+    }
+  });
+
+  // ── UC: Trend ──
+  const ucLabels72 = makeMonthLabels(2020, 0, 72);
+  const ucLong = [];
+  let ucBase = 2.9;
+  for (let i = 0; i < 72; i++) {
+    // COVID spike March-June 2020
+    if (i >= 2 && i <= 5) ucBase += 0.35;
+    else if (i >= 6 && i <= 12) ucBase += 0.04;
+    else ucBase += 0.025;
+    ucLong.push(+(ucBase + Math.sin(i * 0.25) * 0.03 + Math.random() * 0.02).toFixed(2));
+  }
+  charts.ucTrendChart = new Chart(document.getElementById('ucTrendChart'), {
+    type: 'line',
+    data: {
+      labels: ucLabels72,
+      datasets: [{
+        label: 'UC Claimants (millions)',
+        data: ucLong,
+        borderColor: '#1d3557',
+        backgroundColor: 'rgba(29,53,87,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        borderWidth: 2.5
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      scales: {
+        y: {
+          beginAtZero: false,
+          ticks: { callback: v => v.toFixed(1) + 'M', font: { size: 11 } },
+          grid: { color: 'rgba(0,0,0,0.04)' }
+        },
+        x: {
+          ticks: { maxTicksLimit: 12, font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+  // ── UC: Conditionality ──
+  charts.ucCondChart = new Chart(document.getElementById('ucCondChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Searching for work', 'No work requirements', 'Working – with requirements', 'Working – no requirements', 'Preparing for work', 'Planning for work'],
+      datasets: [{
+        data: [38, 28, 14, 10, 6, 4],
+        backgroundColor: ['#1d3557', '#457b9d', '#a8dadc', '#2ecc71', '#e67e22', '#e63946'],
+        borderWidth: 0, spacing: 2
+      }]
+    },
+    options: { ...chartDefaults, cutout: '55%' }
+  });
+
+  // ── UC: Family type ──
+  charts.ucFamilyChart = new Chart(document.getElementById('ucFamilyChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Single, no children', 'Single with children', 'Couple, no children', 'Couple with children'],
+      datasets: [{
+        data: [45, 22, 12, 21],
+        backgroundColor: ['#1d3557', '#457b9d', '#a8dadc', '#2ecc71'],
+        borderWidth: 0, spacing: 2
+      }]
+    },
+    options: { ...chartDefaults, cutout: '55%' }
+  });
+
+  // ── PIP: Trend ──
+  const pipQuarters = [];
+  const pipQLabels = [];
+  let pipBase2 = 2.1;
+  for (let y = 2020; y <= 2025; y++) {
+    for (let q = 1; q <= 4; q++) {
+      pipQLabels.push('Q' + q + ' ' + y);
+      pipBase2 += 0.06 + Math.random() * 0.02;
+      pipQuarters.push(+pipBase2.toFixed(2));
+    }
+  }
+  charts.pipTrendChart = new Chart(document.getElementById('pipTrendChart'), {
+    type: 'line',
+    data: {
+      labels: pipQLabels,
+      datasets: [{
+        label: 'PIP Recipients (millions)',
+        data: pipQuarters,
+        borderColor: '#457b9d',
+        backgroundColor: 'rgba(69,123,157,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        borderWidth: 2.5
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      scales: {
+        y: {
+          beginAtZero: false,
+          ticks: { callback: v => v.toFixed(1) + 'M', font: { size: 11 } },
+          grid: { color: 'rgba(0,0,0,0.04)' }
+        },
+        x: {
+          ticks: { font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+  // ── PIP: Age ──
+  charts.pipAgeChart = new Chart(document.getElementById('pipAgeChart'), {
+    type: 'bar',
+    data: {
+      labels: ['16-24', '25-34', '35-44', '45-54', '55-64', '65+'],
+      datasets: [{
+        label: 'PIP Claimants',
+        data: [210, 420, 580, 780, 920, 702],
+        backgroundColor: 'rgba(69,123,157,0.75)',
+        borderRadius: 4
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: { ...chartDefaults.plugins, legend: { display: false } },
+      scales: {
+        y: {
+          ticks: { callback: v => (v / 1).toFixed(0) + 'k', font: { size: 11 } },
+          grid: { color: 'rgba(0,0,0,0.04)' }
+        },
+        x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+      }
+    }
+  });
+
+  // ── PIP: Gender ──
+  charts.pipGenderChart = new Chart(document.getElementById('pipGenderChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Female', 'Male'],
+      datasets: [{
+        data: [52, 48],
+        backgroundColor: ['#457b9d', '#1d3557'],
+        borderWidth: 0, spacing: 2
+      }]
+    },
+    options: { ...chartDefaults, cutout: '60%' }
+  });
+
+  // ── HB: Trend ──
+  const hbLabels72 = makeMonthLabels(2020, 0, 72);
+  const hbLong = [];
+  let hbBase = 4.6;
+  for (let i = 0; i < 72; i++) {
+    hbBase -= 0.024 + Math.random() * 0.004;
+    hbLong.push(+hbBase.toFixed(2));
+  }
+  charts.hbTrendChart = new Chart(document.getElementById('hbTrendChart'), {
+    type: 'line',
+    data: {
+      labels: hbLabels72,
+      datasets: [{
+        label: 'HB Claimants (millions)',
+        data: hbLong,
+        borderColor: '#2ecc71',
+        backgroundColor: 'rgba(46,204,113,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        borderWidth: 2.5
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      scales: {
+        y: {
+          beginAtZero: false,
+          ticks: { callback: v => v.toFixed(1) + 'M', font: { size: 11 } },
+          grid: { color: 'rgba(0,0,0,0.04)' }
+        },
+        x: {
+          ticks: { maxTicksLimit: 12, font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+  // ── Other: Legacy decline ──
+  const legLabels = makeMonthLabels(2020, 0, 72);
+  const esaData = [], jsaData = [];
+  let esaB = 2.4, jsaB = 0.28;
+  for (let i = 0; i < 72; i++) {
+    esaB -= 0.01 + Math.random() * 0.003;
+    jsaB -= 0.003 + Math.random() * 0.001;
+    esaData.push(+Math.max(esaB, 1.6).toFixed(2));
+    jsaData.push(+Math.max(jsaB, 0.08).toFixed(3));
+  }
+  charts.legacyChart = new Chart(document.getElementById('legacyChart'), {
+    type: 'line',
+    data: {
+      labels: legLabels,
+      datasets: [
+        {
+          label: 'ESA (millions)',
+          data: esaData,
+          borderColor: '#e67e22',
+          backgroundColor: 'rgba(230,126,34,0.08)',
+          fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.5
+        },
+        {
+          label: 'JSA (millions)',
+          data: jsaData,
+          borderColor: '#e63946',
+          backgroundColor: 'rgba(230,57,70,0.08)',
+          fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.5
+        }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      scales: {
+        y: {
+          beginAtZero: false,
+          ticks: { callback: v => v.toFixed(1) + 'M', font: { size: 11 } },
+          grid: { color: 'rgba(0,0,0,0.04)' }
+        },
+        x: {
+          ticks: { maxTicksLimit: 12, font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+// ─── Region Table ───────────────────────────────────────────────────
+function renderRegionTable() {
+  const tbody = document.querySelector('#regionTable tbody');
+  tbody.innerHTML = regions.map(r => {
+    const cls = r.change.startsWith('+') ? 'change-up' : 'change-down';
+    return `<tr>
+      <td>${r.name}</td>
+      <td class="num">${r.uc.toLocaleString('en-GB')}</td>
+      <td class="num">${r.pct}%</td>
+      <td class="num ${cls}">${r.change}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── Init ───────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initCharts();
+  renderRegionTable();
+  if (apiKey) testConnection();
+});
+</script>
+</body>
+</html>
